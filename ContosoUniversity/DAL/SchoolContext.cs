@@ -1,6 +1,6 @@
-﻿using ContosoUniversity.Models;
-using System.Data.Entity;
-using System.Data.Entity.ModelConfiguration.Conventions;
+using Microsoft.EntityFrameworkCore;
+using ContosoUniversity.Models;
+using System.Collections.Generic;
 
 namespace ContosoUniversity.DAL
 {
@@ -13,15 +13,16 @@ namespace ContosoUniversity.DAL
         public DbSet<Student> Students { get; set; }
         public DbSet<OfficeAssignment> OfficeAssignments { get; set; }
 
-        protected override void OnModelCreating(DbModelBuilder modelBuilder)
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Conventions.Remove<PluralizingTableNameConvention>();
 
             modelBuilder.Entity<Course>()
                 .HasMany(c => c.Instructors).WithMany(i => i.Courses)
-                .Map(t => t.MapLeftKey("CourseID")
-                    .MapRightKey("InstructorID")
-                    .ToTable("CourseInstructor"));
+        .UsingEntity<Dictionary<string, object>>(
+            "CourseInstructor",
+            j => j.HasOne<Instructor>().WithMany().HasForeignKey("InstructorId"),
+            j => j.HasOne<Course>().WithMany().HasForeignKey("CourseId"));
         }
     }
 }

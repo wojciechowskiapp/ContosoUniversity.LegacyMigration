@@ -1,132 +1,97 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
-using System.Data.Entity;
 using System.Linq;
 using System.Net;
 using System.Web;
-using System.Web.Mvc;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using ContosoUniversity.DAL;
 using ContosoUniversity.Models;
+using Microsoft.Extensions.Logging;
+using ContosoUniversity.Application.Common.Interfaces;
 
 namespace ContosoUniversity.Controllers
 {
+    [Route("[controller]")]
     public class CourseController : Controller
     {
-        private SchoolContext db = new SchoolContext();
-
+        private readonly IMediator _mediator;
+        private readonly SchoolContext _context;
+        private readonly ILogger<CourseController> _logger;
+        public CourseController(SchoolContext context, ILogger<CourseController> logger, IMediator mediator)
+        {
+            _context = context;
+            _logger = logger;
+            _mediator = mediator;
+        }
+        [HttpGet]
         // GET: Course
-        public ActionResult Index()
+        public async Task<IActionResult> Index()
         {
-            var courses = db.Courses.Include(c => c.Department);
-            return View(courses.ToList());
+            var result = await _mediator.Send(new CourseGetListQuery());
+            return result.IsSuccess ? View(result.Value) : NotFound();
         }
-
+        [HttpGet("{id}")]
         // GET: Course/Details/5
-        public ActionResult Details(int? id)
+        public async Task<IActionResult> Details([FromRoute] int id)
         {
-            if (id == null)
-            {
-                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
-            }
-            Course course = db.Courses.Find(id);
-            if (course == null)
-            {
-                return HttpNotFound();
-            }
-            return View(course);
+            var result = await _mediator.Send(new CourseGetByIdQuery { Id = id });
+            return result.IsSuccess ? View(result.Value) : NotFound();
         }
-
+        [HttpPost]
         // GET: Course/Create
-        public ActionResult Create()
+        public async Task<IActionResult> Create()
         {
-            ViewBag.DepartmentID = new SelectList(db.Departments, "DepartmentID", "Name");
-            return View();
-        }
-
-        // POST: Course/Create
-        // To protect from overposting attacks, please enable the specific properties you want to bind to, for 
-        // more details see https://go.microsoft.com/fwlink/?LinkId=317598.
+            var result = await _mediator.Send(new CourseCreateCommand());
+            return result.IsSuccess ? View(result.Value) : NotFound();
+        }// POST: Course/Create
+         // To protect from overposting attacks, please enable the specific properties you want to bind to, for 
+         // more details see https://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Create([Bind(Include = "CourseID,Title,Credits,DepartmentID")] Course course)
+        public async Task<IActionResult> Create([Bind] Course course)
         {
-            if (ModelState.IsValid)
-            {
-                db.Courses.Add(course);
-                db.SaveChanges();
-                return RedirectToAction("Index");
-            }
-
-            ViewBag.DepartmentID = new SelectList(db.Departments, "DepartmentID", "Name", course.DepartmentID);
-            return View(course);
+            var result = await _mediator.Send(new CourseCreateCommand { Course = course });
+            return result.IsSuccess ? View(result.Value) : NotFound();
         }
-
+        [HttpPut("{id}")]
         // GET: Course/Edit/5
-        public ActionResult Edit(int? id)
+        public async Task<IActionResult> Edit([FromRoute] int id)
         {
-            if (id == null)
-            {
-                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
-            }
-            Course course = db.Courses.Find(id);
-            if (course == null)
-            {
-                return HttpNotFound();
-            }
-            ViewBag.DepartmentID = new SelectList(db.Departments, "DepartmentID", "Name", course.DepartmentID);
-            return View(course);
-        }
-
-        // POST: Course/Edit/5
-        // To protect from overposting attacks, please enable the specific properties you want to bind to, for 
-        // more details see https://go.microsoft.com/fwlink/?LinkId=317598.
+            var result = await _mediator.Send(new CourseEditCommand { Id = id });
+            return result.IsSuccess ? View(result.Value) : NotFound();
+        }// POST: Course/Edit/5
+         // To protect from overposting attacks, please enable the specific properties you want to bind to, for 
+         // more details see https://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Edit([Bind(Include = "CourseID,Title,Credits,DepartmentID")] Course course)
+        public async Task<IActionResult> Edit([Bind] Course course)
         {
-            if (ModelState.IsValid)
-            {
-                db.Entry(course).State = EntityState.Modified;
-                db.SaveChanges();
-                return RedirectToAction("Index");
-            }
-            ViewBag.DepartmentID = new SelectList(db.Departments, "DepartmentID", "Name", course.DepartmentID);
-            return View(course);
+            var result = await _mediator.Send(new CourseEditCommand { Course = course });
+            return result.IsSuccess ? View(result.Value) : NotFound();
         }
-
+        [HttpDelete("{id}")]
         // GET: Course/Delete/5
-        public ActionResult Delete(int? id)
+        public async Task<IActionResult> Delete([FromRoute] int id)
         {
-            if (id == null)
-            {
-                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
-            }
-            Course course = db.Courses.Find(id);
-            if (course == null)
-            {
-                return HttpNotFound();
-            }
-            return View(course);
-        }
-
-        // POST: Course/Delete/5
+            var result = await _mediator.Send(new CourseDeleteCommand { Id = id });
+            return result.IsSuccess ? View(result.Value) : NotFound();
+        }// POST: Course/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public ActionResult DeleteConfirmed(int id)
+        public async Task<IActionResult> DeleteConfirmed([FromRoute] int id)
         {
-            Course course = db.Courses.Find(id);
-            db.Courses.Remove(course);
-            db.SaveChanges();
-            return RedirectToAction("Index");
+            var result = await _mediator.Send(new CourseDeleteConfirmedCommand { Id = id });
+            return result.IsSuccess ? RedirectToAction("Index") : BadRequest();
         }
-
         protected override void Dispose(bool disposing)
         {
             if (disposing)
             {
-                db.Dispose();
+                _context.Dispose();
             }
+
             base.Dispose(disposing);
         }
     }
