@@ -1,162 +1,98 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
-using System.Data.Entity;
 using System.Linq;
 using System.Net;
 using System.Web;
-using System.Web.Mvc;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using ContosoUniversity.DAL;
 using ContosoUniversity.Models;
 using ContosoUniversity.ViewModels;
+using Microsoft.Extensions.Logging;
+using ContosoUniversity.Application.Common.Interfaces;
 
 namespace ContosoUniversity.Controllers
 {
+    [Route("[controller]")]
     public class InstructorController : Controller
     {
-        private SchoolContext db = new SchoolContext();
-
+        private readonly IMediator _mediator;
+        private readonly SchoolContext _context;
+        private readonly ILogger<InstructorController> _logger;
+        public InstructorController(SchoolContext context, ILogger<InstructorController> logger, IMediator mediator)
+        {
+            _context = context;
+            _logger = logger;
+            _mediator = mediator;
+        }
+        [HttpGet("{id}")]
         // GET: Instructor
-        public ActionResult Index(int? id, int? courseID)
+        public async Task<IActionResult> Index([FromRoute] int id, int courseID)
         {
-            var viewModel = new InstructorIndexData();
-            viewModel.Instructors = db.Instructors
-                .Include(i => i.OfficeAssignment)
-                .Include(i => i.Courses.Select(c => c.Department))
-                .OrderBy(i => i.LastName);
-
-            if (id != null)
-            {
-                ViewBag.InstructorID = id.Value;
-                viewModel.Courses = viewModel.Instructors.Where(
-                    i => i.ID == id.Value).Single().Courses;
-            }
-
-            if (courseID != null)
-            {
-                ViewBag.CourseID = courseID.Value;
-                // Lazy loading
-                //viewModel.Enrollments = viewModel.Courses.Where(
-                //    x => x.CourseID == courseID).Single().Enrollments;
-                // Explicit loading
-                var selectedCourse = viewModel.Courses.Where(x => x.CourseID == courseID).Single();
-                db.Entry(selectedCourse).Collection(x => x.Enrollments).Load();
-                foreach (Enrollment enrollment in selectedCourse.Enrollments)
-                {
-                    db.Entry(enrollment).Reference(x => x.Student).Load();
-                }
-
-                viewModel.Enrollments = selectedCourse.Enrollments;
-            }
-
-            return View(viewModel);
+            var result = await _mediator.Send(new InstructorGetListQuery { Id = id, CourseID = courseID });
+            return result.IsSuccess ? View(result.Value) : NotFound();
         }
-
+        [HttpGet("{id}")]
         // GET: Instructor/Details/5
-        public ActionResult Details(int? id)
+        public async Task<IActionResult> Details([FromRoute] int id)
         {
-            if (id == null)
-            {
-                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
-            }
-            Instructor instructor = db.Instructors.Find(id);
-            if (instructor == null)
-            {
-                return HttpNotFound();
-            }
-            return View(instructor);
+            var result = await _mediator.Send(new InstructorGetByIdQuery { Id = id });
+            return result.IsSuccess ? View(result.Value) : NotFound();
         }
-
+        [HttpPost]
         // GET: Instructor/Create
-        public ActionResult Create()
+        public async Task<IActionResult> Create()
         {
-            ViewBag.ID = new SelectList(db.OfficeAssignments, "InstructorID", "Location");
-            return View();
-        }
-
-        // POST: Instructor/Create
-        // To protect from overposting attacks, please enable the specific properties you want to bind to, for 
-        // more details see https://go.microsoft.com/fwlink/?LinkId=317598.
+            var result = await _mediator.Send(new InstructorCreateCommand());
+            return result.IsSuccess ? View(result.Value) : NotFound();
+        }// POST: Instructor/Create
+         // To protect from overposting attacks, please enable the specific properties you want to bind to, for 
+         // more details see https://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Create([Bind(Include = "ID,LastName,FirstMidName,HireDate")] Instructor instructor)
+        public async Task<IActionResult> Create([Bind] Instructor instructor)
         {
-            if (ModelState.IsValid)
-            {
-                db.Instructors.Add(instructor);
-                db.SaveChanges();
-                return RedirectToAction("Index");
-            }
-
-            ViewBag.ID = new SelectList(db.OfficeAssignments, "InstructorID", "Location", instructor.ID);
-            return View(instructor);
+            var result = await _mediator.Send(new InstructorCreateCommand { Instructor = instructor });
+            return result.IsSuccess ? View(result.Value) : NotFound();
         }
-
+        [HttpPut("{id}")]
         // GET: Instructor/Edit/5
-        public ActionResult Edit(int? id)
+        public async Task<IActionResult> Edit([FromRoute] int id)
         {
-            if (id == null)
-            {
-                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
-            }
-            Instructor instructor = db.Instructors.Find(id);
-            if (instructor == null)
-            {
-                return HttpNotFound();
-            }
-            ViewBag.ID = new SelectList(db.OfficeAssignments, "InstructorID", "Location", instructor.ID);
-            return View(instructor);
-        }
-
-        // POST: Instructor/Edit/5
-        // To protect from overposting attacks, please enable the specific properties you want to bind to, for 
-        // more details see https://go.microsoft.com/fwlink/?LinkId=317598.
+            var result = await _mediator.Send(new InstructorEditCommand { Id = id });
+            return result.IsSuccess ? View(result.Value) : NotFound();
+        }// POST: Instructor/Edit/5
+         // To protect from overposting attacks, please enable the specific properties you want to bind to, for 
+         // more details see https://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Edit([Bind(Include = "ID,LastName,FirstMidName,HireDate")] Instructor instructor)
+        public async Task<IActionResult> Edit([Bind] Instructor instructor)
         {
-            if (ModelState.IsValid)
-            {
-                db.Entry(instructor).State = EntityState.Modified;
-                db.SaveChanges();
-                return RedirectToAction("Index");
-            }
-            ViewBag.ID = new SelectList(db.OfficeAssignments, "InstructorID", "Location", instructor.ID);
-            return View(instructor);
+            var result = await _mediator.Send(new InstructorEditCommand { Instructor = instructor });
+            return result.IsSuccess ? View(result.Value) : NotFound();
         }
-
+        [HttpDelete("{id}")]
         // GET: Instructor/Delete/5
-        public ActionResult Delete(int? id)
+        public async Task<IActionResult> Delete([FromRoute] int id)
         {
-            if (id == null)
-            {
-                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
-            }
-            Instructor instructor = db.Instructors.Find(id);
-            if (instructor == null)
-            {
-                return HttpNotFound();
-            }
-            return View(instructor);
-        }
-
-        // POST: Instructor/Delete/5
+            var result = await _mediator.Send(new InstructorDeleteCommand { Id = id });
+            return result.IsSuccess ? View(result.Value) : NotFound();
+        }// POST: Instructor/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public ActionResult DeleteConfirmed(int id)
+        public async Task<IActionResult> DeleteConfirmed([FromRoute] int id)
         {
-            Instructor instructor = db.Instructors.Find(id);
-            db.Instructors.Remove(instructor);
-            db.SaveChanges();
-            return RedirectToAction("Index");
+            var result = await _mediator.Send(new InstructorDeleteConfirmedCommand { Id = id });
+            return result.IsSuccess ? RedirectToAction("Index") : BadRequest();
         }
-
         protected override void Dispose(bool disposing)
         {
             if (disposing)
             {
-                db.Dispose();
+                _context.Dispose();
             }
+
             base.Dispose(disposing);
         }
     }

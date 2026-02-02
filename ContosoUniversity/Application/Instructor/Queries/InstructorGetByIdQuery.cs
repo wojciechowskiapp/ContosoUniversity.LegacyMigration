@@ -1,0 +1,42 @@
+namespace ContosoUniversity.Application.Instructor.Queries;
+
+using Microsoft.EntityFrameworkCore;
+using System.Threading;
+using System.Threading.Tasks;
+using ContosoUniversity.Application.Common;
+using ContosoUniversity.Application.Common.Interfaces;
+using ContosoUniversity.Models;
+
+/// <summary>
+/// Query for Details operation.
+/// Generated with 80% confidence from InstructorController.Details.
+/// </summary>
+public record InstructorGetByIdQuery(int? Id) : IRequest<Result>;
+
+/// <summary>
+/// Handles the InstructorGetByIdQuery query.
+/// </summary>
+public sealed class InstructorGetByIdHandler : IRequestHandler<InstructorGetByIdQuery, Result>
+{
+    private readonly IApplicationDbContext _context;
+
+    public InstructorGetByIdHandler(IApplicationDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<Result> Handle(InstructorGetByIdQuery request, CancellationToken cancellationToken)
+    {
+        // Business logic from InstructorController.Details
+        if (request.Id == null)
+        {
+            return Result.Success(StatusCode(HttpStatusCode.BadRequest));
+        }
+        Instructor instructor = await _context.Instructors.FindAsync(request.Id);
+        if (instructor == null)
+        {
+            return Result.Failure("Not found");
+        }
+        return Result.Success(instructor);
+    }
+}

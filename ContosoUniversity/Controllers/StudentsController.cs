@@ -1,211 +1,101 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
-using System.Data.Entity;
 using System.Linq;
 using System.Net;
 using System.Web;
-using System.Web.Mvc;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using ContosoUniversity.DAL;
 using ContosoUniversity.Models;
-using PagedList;
-using System.Data.Entity.Infrastructure;
+using X.PagedList;
+using Microsoft.Extensions.Logging;
+using System.Threading.Tasks;
+using ContosoUniversity.Application.Common.Interfaces;
 
 namespace ContosoUniversity.Controllers
 {
+    [Route("[controller]")]
     public class StudentsController : Controller
     {
-        private SchoolContext db = new SchoolContext();
-
+        private readonly IMediator _mediator;
+        private readonly SchoolContext _context;
+        private readonly ILogger<StudentsController> _logger;
+        public StudentsController(SchoolContext context, ILogger<StudentsController> logger, IMediator mediator)
+        {
+            _context = context;
+            _logger = logger;
+            _mediator = mediator;
+        }
+        [HttpGet]
         // GET: Students
-        public ActionResult Index(string sortOrder, string currentFilter,  string searchString, int? page)
+        public async Task<IActionResult> Index(string sortOrder, string currentFilter, string searchString, int page)
         {
-            ViewBag.Currentsort = sortOrder;
-            ViewBag.NameSortParm = String.IsNullOrEmpty(sortOrder) ? "name_desc" : "";
-            ViewBag.DateSortParm = sortOrder == "Date" ? "date_desc" : "Date";
-
-            if (searchString != null)
-            {
-                page = 1;
-            }
-            else
-            {
-                searchString = currentFilter;
-            }
-
-            ViewBag.CurrentFilter = searchString;
-
-            var students = from s in db.Students
-                           select s;
-
-            if (!string.IsNullOrEmpty(searchString))
-            {
-                students = students.Where(s => s.LastName.Contains(searchString)
-                                           || s.FirstMidName.Contains(searchString));
-                                            
-            }
-            switch (sortOrder)
-            {
-                case "name_desc":
-                    students = students.OrderByDescending(s => s.LastName);
-                    break;
-                case "Date":
-                    students = students.OrderBy(s => s.EnrollmentDate);
-                    break;
-                case "date_desc":
-                    students = students.OrderByDescending(s => s.EnrollmentDate);
-                    break;
-                default:
-                    students = students.OrderBy(s => s.LastName);
-                    break;
-            }
-
-            int pageSize = 3;
-            int pageNumber = (page ?? 1);
-            return View(students.ToPagedList(pageNumber, pageSize));
+            var result = await _mediator.Send(new StudentsGetListQuery { SortOrder = sortOrder, CurrentFilter = currentFilter, SearchString = searchString, Page = page });
+            return result.IsSuccess ? View(result.Value) : NotFound();
         }
-
+        [HttpGet("{id}")]
         // GET: Students/Details/5
-        public ActionResult Details(int? id)
+        public async Task<IActionResult> Details([FromRoute] int id)
         {
-            if (id == null)
-            {
-                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
-            }
-            Student student = db.Students.Find(id);
-            if (student == null)
-            {
-                return HttpNotFound();
-            }
-            return View(student);
+            var result = await _mediator.Send(new StudentsGetByIdQuery { Id = id });
+            return result.IsSuccess ? View(result.Value) : NotFound();
         }
+        [HttpPost]
 
         // GET: Students/Create
-        public ActionResult Create()
+        public IActionResult Create()
         {
             return View();
         }
-
         // POST: Students/Create
         // To protect from overposting attacks, please enable the specific properties you want to bind to, for 
         // more details see https://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Create([Bind(Include = "LastName,FirstMidName,EnrollmentDate")] Student student)
+        public async Task<IActionResult> Create([Bind] Student student)
         {
-            try
-            {
-                if (ModelState.IsValid)
-                {
-                    db.Students.Add(student);
-                    db.SaveChanges();
-                    return RedirectToAction("Index");
-                }
-            }
-            catch (RetryLimitExceededException)
-            {
-                //Log the error (uncomment dex variable name and add a line here to write a log.
-                ModelState.AddModelError("", "Unable to save changes. Try again, and if the problem persists see your system administrator.");
-            }
-
-
-            return View(student);
+            var result = await _mediator.Send(new StudentsCreateCommand { Student = student });
+            return result.IsSuccess ? View(result.Value) : NotFound();
         }
-
+        [HttpPut("{id}")]
         // GET: Students/Edit/5
-        public ActionResult Edit(int? id)
+        public async Task<IActionResult> Edit([FromRoute] int id)
         {
-            if (id == null)
-            {
-                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
-            }
-            Student student = db.Students.Find(id);
-            if (student == null)
-            {
-                return HttpNotFound();
-            }
-            return View(student);
-        }
-
-        // POST: Students/Edit/5
-        // To protect from overposting attacks, please enable the specific properties you want to bind to, for 
-        // more details see https://go.microsoft.com/fwlink/?LinkId=317598.
+            var result = await _mediator.Send(new StudentsEditCommand { Id = id });
+            return result.IsSuccess ? View(result.Value) : NotFound();
+        }// POST: Students/Edit/5
+         // To protect from overposting attacks, please enable the specific properties you want to bind to, for 
+         // more details see https://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost, ActionName("Edit")]
         [ValidateAntiForgeryToken]
-        public ActionResult EditPost(int? id)
+        public async Task<IActionResult> EditPost([FromRoute] int id)
         {
-            if (id == null)
-            {
-                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
-            }
-            var studentToUpdate = db.Students.Find(id);
-            if (TryUpdateModel(studentToUpdate, "",
-               new string[] { "LastName", "FirstMidName", "EnrollmentDate" }))
-            {
-                try
-                {
-                    db.SaveChanges();
-
-                    return RedirectToAction("Index");
-                }
-                catch (RetryLimitExceededException/* dex */)
-                {
-                    //Log the error (uncomment dex variable name and add a line here to write a log.
-                    ModelState.AddModelError("", "Unable to save changes. Try again, and if the problem persists, see your system administrator.");
-                }
-            }
-            return View(studentToUpdate);
+            var result = await _mediator.Send(new StudentsEditPostCommand { Id = id });
+            return result.IsSuccess ? View(result.Value) : NotFound();
         }
-
+        [HttpDelete("{id}")]
         // GET: Students/Delete/5
-        public ActionResult Delete(int? id, bool? saveChangesError = false)
+        public async Task<IActionResult> Delete([FromRoute] int id, bool saveChangesError)
         {
-            if (id == null)
-            {
-                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
-            }
-            if (saveChangesError.GetValueOrDefault())
-            {
-                ViewBag.ErrorMessage = "Delete failed. Try again, and if the problem persists see your system administrator.";
-            }
-            Student student = db.Students.Find(id);
-            if (student == null)
-            {
-                return HttpNotFound();
-            }
-            return View(student);
-        }
-
-        // POST: Students/Delete/5
+            var result = await _mediator.Send(new StudentsDeleteCommand { Id = id, SaveChangesError = saveChangesError });
+            return result.IsSuccess ? View(result.Value) : NotFound();
+        }// POST: Students/Delete/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Delete(int id)
+        public async Task<IActionResult> Delete([FromRoute] int id)
         {
-            try
-            {
-                Student student = db.Students.Find(id);
-                db.Students.Remove(student);
-                db.SaveChanges();
-            }
-            catch (Exception)
-            {
-                //Log the error (uncomment dex variable name and add a line here to write a log.
-                return RedirectToAction("Delete", new { id = id, saveChangesError = true });
-            }
-            return RedirectToAction("Index");
-
-
+            var result = await _mediator.Send(new StudentsDeleteCommand { Id = id });
+            return result.IsSuccess ? RedirectToAction("Index") : BadRequest();
         }
-
-
-
-
         protected override void Dispose(bool disposing)
         {
             if (disposing)
             {
-                db.Dispose();
+                _context.Dispose();
             }
+
             base.Dispose(disposing);
         }
     }
