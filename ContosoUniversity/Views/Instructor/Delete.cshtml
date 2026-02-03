@@ -1,4 +1,4 @@
-﻿@model ContosoUniversity.Models.Instructor
+@model ContosoUniversity.Models.Instructor
 
 @{
     ViewBag.Title = "Delete";
@@ -16,7 +16,7 @@
         </dt>
 
         <dd>
-            @Html.DisplayFor(model => model.OfficeAssignment.Location)
+            <span>@Model.OfficeAssignment.Location</span>
         </dd>
 
         <dt>
@@ -24,7 +24,7 @@
         </dt>
 
         <dd>
-            @Html.DisplayFor(model => model.LastName)
+            <span>@Model.LastName</span>
         </dd>
 
         <dt>
@@ -32,7 +32,7 @@
         </dt>
 
         <dd>
-            @Html.DisplayFor(model => model.FirstMidName)
+            <span>@Model.FirstMidName</span>
         </dd>
 
         <dt>
@@ -40,17 +40,17 @@
         </dt>
 
         <dd>
-            @Html.DisplayFor(model => model.HireDate)
+            <span>@Model.HireDate</span>
         </dd>
 
     </dl>
 
-    @using (Html.BeginForm()) {
+    <form method="post">
         @Html.AntiForgeryToken()
 
         <div class="form-actions no-color">
             <input class="btn btn-danger" type="submit" value="Delete" class="btn btn-default" /> |
-            @Html.ActionLink("Back to List", "Index")
+            <a asp-action="Index">Back to List</a>
         </div>
-    }
+    </form>
 </div>

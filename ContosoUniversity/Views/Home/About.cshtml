@@ -1,4 +1,4 @@
-﻿@model IEnumerable<ContosoUniversity.ViewModels.EnrollmentDataGroup>
+@model IEnumerable<ContosoUniversity.ViewModels.EnrollmentDataGroup>
 
 @{ 
     ViewBag.Title = "Student Body Statistics";
@@ -15,7 +15,7 @@
  @foreach (var item in Model)
  {
      <tr>
-         <td>@Html.DisplayFor(modelItem => item.EnrollmentDate)</td>
+         <td><span>@Model.EnrollmentDate</span></td>
          <td>@item.StudentCount</td>
      </tr>
  }

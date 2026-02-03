@@ -1,4 +1,4 @@
-﻿@model ContosoUniversity.Models.Student
+@model ContosoUniversity.Models.Student
 
 @{
     ViewBag.Title = "Details";
@@ -15,7 +15,7 @@
         </dt>
 
         <dd>
-            @Html.DisplayFor(model => model.LastName)
+            <span>@Model.LastName</span>
         </dd>
 
         <dt>
@@ -23,7 +23,7 @@
         </dt>
 
         <dd>
-            @Html.DisplayFor(model => model.FirstMidName)
+            <span>@Model.FirstMidName</span>
         </dd>
 
         <dt>
@@ -31,7 +31,7 @@
         </dt>
 
         <dd>
-            @Html.DisplayFor(model => model.EnrollmentDate)
+            <span>@Model.EnrollmentDate</span>
         </dd>
     </dl>
     <dl class="dl-horizontal">
@@ -48,10 +48,10 @@
                 {
                     <tr>
                         <td>
-                            @Html.DisplayFor(modelItem => item.Course.Title)
+                            <span>@Model.Course.Title</span>
                         </td>
                         <td>
-                            @Html.DisplayFor(modelItem => item.Grade)
+                            <span>@Model.Grade</span>
                         </td>
                     </tr>
                 }
@@ -61,6 +61,6 @@
 
 </div>
 <p>
-    @Html.ActionLink("Edit", "Edit", new { id = Model.ID }) |
-    @Html.ActionLink("Back to List", "Index")
+    <a asp-action="Edit" asp-route-id="Model.ID ">Edit</a> |
+    <a asp-action="Index">Back to List</a>
 </p>

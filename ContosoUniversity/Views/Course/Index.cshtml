@@ -1,4 +1,4 @@
-﻿@model IEnumerable<ContosoUniversity.Models.Course>
+@model IEnumerable<ContosoUniversity.Models.Course>
 
 @{
     ViewBag.Title = "Courses";
@@ -32,24 +32,24 @@
 @foreach (var item in Model) {
     <tr>
         <td>
-            @Html.DisplayFor(modelItem => item.CourseID)
+            <span>@Model.CourseID</span>
         </td>
         <td>
-            @Html.DisplayFor(modelItem => item.Title)
+            <span>@Model.Title</span>
         </td>
         <td>
-            @Html.DisplayFor(modelItem => item.Credits)
+            <span>@Model.Credits</span>
         </td>
         <td>
-            @Html.DisplayFor(modelItem => item.Department.Name)
+            <span>@Model.Department.Name</span>
         </td>
         <td>
             <button class="btn btn-warning" onClick="location.href =' @Url.Action("Edit", "Course", new { id = item.CourseID })';return false;">Edit</button>
             <button class="btn btn-info" onClick="location.href =' @Url.Action("Details", "Course", new { id = item.CourseID  })';return false;">Details</button>
             <button class="btn btn-danger" onClick="location.href =' @Url.Action("Delete", "Course", new { id = item.CourseID  })';return false;">Delete</button>
-            @*@Html.ActionLink("Edit", "Edit", new { id=item.CourseID }) |
-            @Html.ActionLink("Details", "Details", new { id=item.CourseID }) |
-            @Html.ActionLink("Delete", "Delete", new { id=item.CourseID })*@
+            @*<a asp-action="Edit" asp-route-id="item.CourseID ">Edit</a> |
+            <a asp-action="Details" asp-route-id="item.CourseID ">Details</a> |
+            <a asp-action="Delete" asp-route-id="item.CourseID ">Delete</a>*@
         </td>
     </tr>
 }

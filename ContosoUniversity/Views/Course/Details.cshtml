@@ -1,4 +1,4 @@
-﻿@model ContosoUniversity.Models.Course
+@model ContosoUniversity.Models.Course
 
 @{
     ViewBag.Title = "Details";
@@ -15,7 +15,7 @@
         </dt>
 
         <dd>
-            @Html.DisplayFor(model => model.Department.Name)
+            <span>@Model.Department.Name</span>
         </dd>
 
         <dt>
@@ -23,7 +23,7 @@
         </dt>
 
         <dd>
-            @Html.DisplayFor(model => model.Title)
+            <span>@Model.Title</span>
         </dd>
 
         <dt>
@@ -31,7 +31,7 @@
         </dt>
 
         <dd>
-            @Html.DisplayFor(model => model.Credits)
+            <span>@Model.Credits</span>
         </dd>
 
     </dl>
@@ -40,5 +40,5 @@
     <button class="btn btn-info" onClick="location.href =' @Url.Action("Edit", "Course", new { id = Model.CourseID })';return false;">Edit</button>
 
   
-    @Html.ActionLink("Back to List", "Index")
+    <a asp-action="Index">Back to List</a>
 </p>

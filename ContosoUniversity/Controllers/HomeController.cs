@@ -1,46 +1,49 @@
-﻿using ContosoUniversity.DAL;
-using ContosoUniversity.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Web;
-using System.Web.Mvc;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using ContosoUniversity.DAL;
+using ContosoUniversity.ViewModels;
+using Microsoft.Extensions.Logging;
+using ContosoUniversity.Application.Common.Interfaces;
+using ContosoUniversity.Application.Home.Queries;
+using System.Threading.Tasks;
 
 namespace ContosoUniversity.Controllers
 {
+    [Route("[controller]")]
     public class HomeController : Controller
     {
-
-        private SchoolContext db = new SchoolContext();
-
-        public ActionResult Index()
+        private readonly IMediator _mediator;
+        private readonly SchoolContext _context;
+        private readonly ILogger<HomeController> _logger;
+        public HomeController(SchoolContext context, ILogger<HomeController> logger, IMediator mediator)
+        {
+            _context = context;
+            _logger = logger;
+            _mediator = mediator;
+        }
+        [HttpGet]
+        public IActionResult Index()
         {
             return View();
         }
-
-        public ActionResult About()
+        [HttpGet]
+        public async Task<IActionResult> About()
         {
-            IQueryable<EnrollmentDataGroup> data = from student in db.Students
-                                                   group student by student.EnrollmentDate into dataGroup
-                                                   select new EnrollmentDataGroup()
-                                                   {
-                                                       EnrollmentDate = dataGroup.Key,
-                                                       StudentCount = dataGroup.Count()
-                                                   };
-
-            return View(data.ToList());
+            var result = await _mediator.Send(new HomeAboutQuery());
+            return result.IsSuccess ? View(result.Value) : NotFound();
         }
-
-        public ActionResult Contact()
+        [HttpGet]
+        public async Task<IActionResult> Contact()
         {
-            ViewBag.Message = "Your contact page.";
-
-            return View();
+            var result = await _mediator.Send(new HomeContactQuery());
+            return result.IsSuccess ? View(result.Value) : NotFound();
         }
-
         protected override void Dispose(bool disposing)
         {
-            db.Dispose();
+            _context.Dispose();
             base.Dispose(disposing);
         }
     }

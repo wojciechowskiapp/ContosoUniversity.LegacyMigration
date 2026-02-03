@@ -1,15 +1,31 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Web;
-using System.Data.Entity;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 using ContosoUniversity.Models;
 
 namespace ContosoUniversity.DAL
 {
-    public class SchoolInitializer : System.Data.Entity.DropCreateDatabaseIfModelChanges<SchoolContext>
-    {
-        protected override void Seed(SchoolContext context)
+    // TODO: EF Core migration guidance for SchoolInitializer
+// This class inherited from DropCreateDatabaseIfModelChanges<DbContext> which doesn't exist in EF Core.
+//
+// Options for migrating the Seed() method:
+// 1. Use HasData() in OnModelCreating for static seed data:
+//    modelBuilder.Entity<Genre>().HasData(new Genre { GenreId = 1, Name = "Rock" });
+//
+// 2. Create a separate seed service called from Program.cs:
+//    public class DataSeeder { public void Seed(DbContext context) { ... } }
+//
+// 3. Use EF Core migrations with data seeding in migrations.
+//
+// For database initialization, use in Program.cs:
+//    var scope = app.Services.CreateScope();
+//    var db = scope.ServiceProvider.GetRequiredService<DbContext>();
+//    db.Database.Migrate(); // or db.Database.EnsureCreated()
+
+public class SchoolInitializer     {
+public void Seed(SchoolContext context)
         {
             var students = new List<Student>
             {
