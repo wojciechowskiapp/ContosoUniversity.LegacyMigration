@@ -1,12 +1,12 @@
-﻿using System;
+using System;
 using System.Data.Common;
-using System.Data.Entity;
-using System.Data.Entity.Infrastructure.Interception;
-using System.Data.Entity.SqlServer;
-using System.Data.SqlClient;
 using System.Diagnostics;
-using System.Reflection;
 using System.Linq;
+using System.Reflection;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure.Interception;
+using Microsoft.EntityFrameworkCore.SqlServer;
 using ContosoUniversity.Logging;
 
 namespace ContosoUniversity.DAL

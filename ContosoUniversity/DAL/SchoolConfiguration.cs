@@ -1,5 +1,5 @@
-﻿using System.Data.Entity;
-using System.Data.Entity.SqlServer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.SqlServer;
 
 namespace ContosoUniversity.DAL
 {
